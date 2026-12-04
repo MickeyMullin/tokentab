@@ -42,6 +42,11 @@ or the data is wrong. Re-check the page named in the case before updating it.
 
 ## Deployment
 
-There is no deployment. tokentab is not published to npm and is not hosted anywhere
-yet; do not deploy, publish, create a remote, or push unless the owner asks for that
-specific step. See "Self-hosting" in README.md for how anyone can run the server.
+This repository contains no deployment. tokentab is not published to npm; do not
+publish, create a remote, or push unless the owner asks for that specific step. See
+"Self-hosting" in README.md for how anyone can run the server.
+
+Whoever hosts tokentab keeps their host-specific deployment instructions out of this
+public repository. If an `AGENTS.local.md` exists beside this file (it is gitignored),
+read it: it says where this host's deployment lives and how to run it. Without one,
+there is nothing to deploy.

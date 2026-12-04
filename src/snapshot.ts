@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { toAtto } from "./decimal.ts";
+import { isRepresentableAtto, toAtto } from "./decimal.ts";
 import type { PriceSnapshotInfo } from "./types.ts";
 
 export const LITELLM_URL =
@@ -102,7 +102,8 @@ export function buildSnapshot(
     if (!KEPT_MODES.has(mode)) continue;
     const prices: Record<string, number> = {};
     for (const [key, value] of Object.entries(entry)) {
-      if (PRICE_KEY.test(key) && typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      // A positive price too small to hold is dropped, never zeroed: the model is unpriced for that type.
+      if (PRICE_KEY.test(key) && typeof value === "number" && Number.isFinite(value) && value >= 0 && isRepresentableAtto(value)) {
         prices[key] = value;
       }
     }

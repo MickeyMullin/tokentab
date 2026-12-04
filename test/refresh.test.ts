@@ -32,6 +32,28 @@ describe("snapshot building", () => {
   });
 });
 
+describe("sub-attodollar prices", () => {
+  test("round to the nearest attodollar, but a positive price never becomes 0", async () => {
+    const { toAtto } = await import("../src/decimal.ts");
+    expect(toAtto("1e-18")).toBe(1n);
+    expect(toAtto("1.5e-18")).toBe(2n);
+    expect(toAtto(2.857142857142857e-7)).toBe(285714285714n);
+    expect(toAtto("5e-19")).toBe(1n);
+    expect(() => toAtto("4e-19")).toThrow("round to 0");
+    expect(toAtto(0)).toBe(0n);
+    const snap = buildSnapshot(
+      { "acme-fine": { mode: "chat", input_cost_per_token: 4e-19, output_cost_per_token: 1e-6 } },
+      { url: "u", fetchedAt: "t", sha256: "s" },
+    );
+    expect(snap.models["acme-fine"]!.prices).toEqual({ output_cost_per_token: 1e-6 });
+    const { estimate } = await import("../src/estimate.ts");
+    const { prepareSnapshot } = await import("../src/snapshot.ts");
+    const result = estimate({ model: "acme-fine", tokens: { input: 1000 } }, { snapshot: prepareSnapshot(snap) });
+    expect(result.status).toBe("unpriced");
+    expect(result.costUsd).toBeNull();
+  });
+});
+
 describe("prices refresh", () => {
   const snapshotPath = join(dir, "prices.json");
   const v1Path = join(dir, "v1.json");

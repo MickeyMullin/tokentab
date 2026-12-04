@@ -27,11 +27,25 @@ export function toAtto(value: number | string): bigint {
   const digits = BigInt(intPart + fracPart);
   const shift = exponent - fracPart.length + SCALE_DIGITS;
   if (shift >= 0) return sign * digits * 10n ** BigInt(shift);
+  // Finer than one attodollar (upstream floats such as 2.857142857142857e-7): round half
+  // away from zero, an error of at most 5e-19 USD per token. A positive price that would
+  // round to zero is refused rather than becoming free.
   const divisor = 10n ** BigInt(-shift);
-  // Round half away from zero; prices in practice never reach this branch.
   const quotient = digits / divisor;
   const remainder = digits % divisor;
-  return sign * (remainder * 2n >= divisor ? quotient + 1n : quotient);
+  const rounded = remainder * 2n >= divisor ? quotient + 1n : quotient;
+  if (rounded === 0n && digits !== 0n) throw new Error(`price is below 5e-19 USD and would round to 0: ${String(value)}`);
+  return sign * rounded;
+}
+
+/** Whether toAtto can hold a value without it rounding to zero. */
+export function isRepresentableAtto(value: number | string): boolean {
+  try {
+    toAtto(value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function numberToPlainString(value: number): string {

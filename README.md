@@ -128,7 +128,11 @@ reports itself in `matched.match` (such as `prefix+alias`), lists each rewrite i
 and keeps its own price.
 
 **Precision.** Prices are held as integers of attodollars (1e-18 USD); every product and
-sum is exact. `costUsdExact` and `totalUsdExact` are exact decimal strings with no
+sum is exact. A few upstream prices are repeating decimals written as floats (such as
+`2.857142857142857e-7`); those are rounded once, on load, to the nearest attodollar per
+token, an error under $0.000000005 even at the 10-billion-token limit. A positive price
+too small to hold is never rounded to zero: the snapshot drops it and the model is
+`unpriced` for that token type. `costUsdExact` and `totalUsdExact` are exact decimal strings with no
 rounding. `costUsd`, `breakdown`, and the `*PerMTok` prices are the nearest JavaScript
 numbers to those exact values (about 15 to 17 significant digits). Round for display
 yourself; tokentab never does.

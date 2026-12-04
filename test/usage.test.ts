@@ -70,4 +70,15 @@ describe("usage converters", () => {
       output: 7,
     });
   });
+
+  test("a present but malformed count throws instead of becoming 0", () => {
+    expect(() => fromOpenAIUsage({ prompt_tokens: "1000", completion_tokens: 5 })).toThrow("malformed");
+    expect(() => fromAnthropicUsage({ input_tokens: 10, output_tokens: -1 })).toThrow("malformed");
+    expect(() => fromGeminiUsage({ promptTokenCount: 1.5 })).toThrow("malformed");
+    expect(() => fromAnthropicUsage({ input_tokens: Number.NaN })).toThrow("malformed");
+  });
+
+  test("absent and null counts are 0", () => {
+    expect(fromOpenAIUsage({ prompt_tokens: 10, completion_tokens: null })).toEqual({ input: 10 });
+  });
 });

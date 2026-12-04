@@ -10,8 +10,13 @@ import type { TokenCounts } from "./types.ts";
 
 type Obj = Record<string, unknown>;
 
+/** An absent (undefined or null) count is 0; anything else must be a whole number, or this throws. */
 function num(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  if (value === undefined || value === null) return 0;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`usage is malformed: expected a non-negative whole token count, got ${JSON.stringify(value)}`);
+  }
+  return value;
 }
 
 function obj(value: unknown): Obj {
@@ -48,16 +53,10 @@ export function fromAnthropicUsage(usage: unknown): TokenCounts {
 }
 
 /**
- * OpenAI usage, from either the Chat Completions API (`prompt_tokens`,
- * `completion_tokens`, `prompt_tokens_details`) or the Responses API
- * (`input_tokens`, `output_tokens`, `input_tokens_details`). OpenRouter returns
- * the Chat Completions shape and works here too.
- *
- * The prompt count includes cached tokens and cache writes, so they are
- * subtracted to get uncached `input`. Reasoning tokens are already inside the
- * completion count and are reported as informational `reasoning` only.
- * 30-minute cache writes map to `cacheWrite5m` (the provider's default, shortest
- * retention) and 12-hour writes to `cacheWrite12h`.
+ * OpenAI usage, Chat Completions or Responses shape (OpenRouter uses the former).
+ * The prompt count includes cache reads and writes, so they are subtracted to get
+ * uncached `input`. Reasoning is already in the completion count. 30-minute writes
+ * map to `cacheWrite5m`, 12-hour writes to `cacheWrite12h`.
  */
 export function fromOpenAIUsage(usage: unknown): TokenCounts {
   const u = obj(usage);

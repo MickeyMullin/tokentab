@@ -2,20 +2,9 @@ import type { LoadedSnapshot } from "./snapshot.ts";
 import type { MatchStep, ModelMatch } from "./types.ts";
 
 /**
- * Model resolution. Each rule is a fixed, documented rewrite; there is no fuzzy
- * matching, so a near miss is `unpriced` with suggestions instead of a guessed price.
- *
- * Order:
- *  1. exact id
- *  2. case: lowercase the id
- *  3. prefix: strip routing and vendor prefixes (`openrouter/`, `anthropic/`, `openai/`,
- *     `google/`); also try the `gemini/` prefix LiteLLM uses for Gemini API entries
- *  4. alias: Claude ids written with dots (`claude-sonnet-4.5`, as OpenRouter writes them)
- *     become dashes (`claude-sonnet-4-5`)
- *  5. date-suffix: drop a trailing `-YYYYMMDD`, `-YYYY-MM-DD` or `@YYYYMMDD` snapshot date
- *
- * After every step the candidate is looked up, so the first hit wins and the
- * fewest rewrites are reported.
+ * Model resolution: exact id, then fixed rewrites in order (case, prefix, alias,
+ * date-suffix), looking the candidate up after each. No fuzzy matching; a near miss
+ * is unpriced with suggestions. README.md ("Model resolution") lists every rule.
  */
 
 const STRIPPED_PREFIXES = ["openrouter/", "anthropic/", "openai/", "google/"];

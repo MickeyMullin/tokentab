@@ -1,0 +1,38 @@
+{
+  "name": "tokentab",
+  "version": "0.1.0",
+  "description": "Stateless LLM token-cost estimator: give it a model and split token counts, get an estimated cost in US dollars at the model's published API list price.",
+  "license": "MIT",
+  "author": "Mickey Mullin",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "bin": {
+    "tokentab": "src/cli.ts"
+  },
+  "files": [
+    "src",
+    "data",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "start": "bun src/cli.ts serve",
+    "prices:refresh": "bun src/cli.ts prices refresh",
+    "prices:compare-openrouter": "bun scripts/compare-openrouter.ts"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.1.0",
+    "typescript": "^5.6.0"
+  }
+}

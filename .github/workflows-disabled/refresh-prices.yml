@@ -1,0 +1,75 @@
+# Weekly price refresh. NOT ENABLED: GitHub only runs workflows under
+# .github/workflows/. To enable it, move this file there:
+#
+#   git mv .github/workflows-disabled/refresh-prices.yml .github/workflows/refresh-prices.yml
+#
+# It fetches LiteLLM's price file, rebuilds data/prices.json, runs the tests
+# (the golden cases catch price changes on the models they cover), and opens a
+# pull request whose body lists every model added, removed, or repriced. Nothing
+# is merged automatically: every price change is reviewed.
+name: Refresh prices
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      - name: Refresh the snapshot
+        id: refresh
+        run: |
+          bun src/cli.ts prices refresh > price-diff.md
+          cat price-diff.md
+          if git diff --quiet -- data/prices.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test against the new prices
+        if: steps.refresh.outputs.changed == 'true'
+        id: test
+        continue-on-error: true
+        run: bun test 2>&1 | tee test-output.txt
+
+      - name: Add test results to the PR body
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          {
+            echo
+            echo "## Tests"
+            if [ "${{ steps.test.outcome }}" = "success" ]; then
+              echo "All tests pass against the new snapshot."
+            else
+              echo "Tests FAIL against the new snapshot. A failing golden case means a covered price"
+              echo "changed: re-check the provider page named in the test before merging."
+              echo
+              echo '```'
+              grep -E "\(fail\)|^ *[0-9]+ (pass|fail)" test-output.txt || true
+              echo '```'
+            fi
+          } >> price-diff.md
+
+      - name: Open a pull request
+        if: steps.refresh.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: prices/weekly-refresh
+          delete-branch: true
+          add-paths: data/prices.json
+          commit-message: Refresh vendored price snapshot
+          title: Refresh vendored price snapshot
+          body-path: price-diff.md

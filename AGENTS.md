@@ -42,8 +42,9 @@ or the data is wrong. Re-check the page named in the case before updating it.
 
 ## Deployment
 
-This repository contains no deployment. tokentab is not published to npm; do not
-publish, create a remote, or push unless the owner asks for that specific step. See
+This repository contains no deployment. The source is public at
+https://github.com/MickeyMullin/tokentab. tokentab is not published to npm; do not
+publish it, and do not push, unless the owner asks for that specific step. See
 "Self-hosting" in README.md for how anyone can run the server.
 
 Whoever hosts tokentab keeps their host-specific deployment instructions out of this

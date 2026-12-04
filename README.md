@@ -5,8 +5,8 @@ in US dollars at the model's published API list price. That is the whole product
 pricing calculator, not a usage tracker. It is stateless, needs no account, and never
 touches the network to estimate.
 
-One calculation core, exposed three ways: a TypeScript library, a CLI, and an HTTP API.
-All three take the same request and return the same numbers.
+One calculation core powers the web calculator, TypeScript library, CLI, and HTTP API.
+They use the same token conventions and pricing snapshot.
 
 > **This is not a bill.** Prices are API list prices from a vendored snapshot of
 > community-maintained data. Subscription plans (flat-rate chat or coding plans) are not
@@ -19,7 +19,25 @@ All three take the same request and return the same numbers.
 > [Google Gemini](https://ai.google.dev/gemini-api/docs/pricing),
 > [OpenRouter](https://openrouter.ai/models).
 
-## Quick start
+## Web calculator
+
+```bash
+bun install --frozen-lockfile
+bun run start
+```
+
+Open [http://127.0.0.1:8787/](http://127.0.0.1:8787/). Type a full model ID or
+search by part of its name and pick a match. Select the service tier you used, then
+enter uncached input, output (including reasoning), and any cache reads. Expand
+**Cache writes & context size** if needed. Blank token counts are zero; leave context
+size blank to use the sum of uncached input, cache reads, and cache writes.
+
+The calculator shows a cost breakdown and the price snapshot it used. If a model or
+requested rate is missing, it shows **Unpriced**, not zero. It searches the loaded
+catalogue in your browser and sends the model, tier, and counts only to the same
+server's JSON estimate API when you submit. There are no analytics or saved estimates.
+
+## CLI quick start
 
 ```bash
 bun install
@@ -243,6 +261,7 @@ only**, and the unpriced ones listed by index:
 
 | Route | |
 | --- | --- |
+| `GET /` | Web calculator (with `/calculator.css` and `/calculator.js` assets) |
 | `GET /v1/models?q=&provider=&limit=&offset=` | Search price entries (all `q` terms must appear in the id). `limit` 1 to 500, default 50 |
 | `GET /v1/models/:id` | One entry with every price per million tokens, the tiers it supports, and its long-context thresholds. Resolves like an estimate; unknown is 404 with `suggestions`. Ids with slashes work as-is or URL-encoded |
 | `GET /v1/health` | `{ status, version, models, priceSnapshot }` |

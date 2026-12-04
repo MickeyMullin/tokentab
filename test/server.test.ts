@@ -18,6 +18,31 @@ const call = (method: string, path: string, body?: unknown, ip = "203.0.113.1") 
     ip,
   );
 
+describe("calculator routes", () => {
+  test("serves the calculator and its same-origin assets with the right media types", async () => {
+    const page = await call("GET", "/");
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-type")).toContain("text/html");
+    expect(page.headers.get("content-security-policy")).toContain("connect-src 'self'");
+    const html = await page.text();
+    expect(html).toContain('id="calculator"');
+    expect(html).toContain('src="/calculator.js"');
+    expect(html).toContain('href="/calculator.css"');
+    expect((await call("GET", "/calculator.js")).headers.get("content-type")).toContain("text/javascript");
+    expect((await call("GET", "/calculator.css")).headers.get("content-type")).toContain("text/css");
+    expect((await call("GET", "/src/server.ts")).status).toBe(404);
+  });
+
+  test("loading the page and its assets does not spend the API request budget", async () => {
+    const limited = createHandler({ snapshot, config: { rateLimit: 1 } });
+    const get = (path: string) => limited(new Request(`http://localhost${path}`), "203.0.113.1");
+    for (const path of ["/", "/calculator.css", "/calculator.js", "/v1/health"]) {
+      expect((await get(path)).status).toBe(200);
+    }
+    expect((await get("/v1/health")).status).toBe(429);
+  });
+});
+
 describe("HTTP routes", () => {
   test("POST /v1/estimate returns the library's result", async () => {
     const request = { model: "acme-large", tokens: { input: 12_000, output: 800 } };

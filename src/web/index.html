@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estimate LLM API costs from a model and token counts.">
+  <title>tokentab — API token cost calculator</title>
+  <link rel="stylesheet" href="/calculator.css">
+  <script type="module" src="/calculator.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap masthead"><span class="brand">tokentab<span aria-hidden="true">.</span></span><a href="/openapi.json">API reference</a></div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Token cost calculator</h1>
+      <p>Choose a model and enter your token counts to estimate the API cost in US dollars.</p>
+    </header>
+    <noscript><p>This calculator needs JavaScript. You can also use the <a href="/openapi.json">JSON API</a>.</p></noscript>
+    <div class="layout">
+      <form id="calculator" class="panel" autocomplete="off" method="post" action="/v1/estimate" novalidate>
+        <fieldset id="controls" disabled>
+          <legend class="section-title">Request details</legend>
+          <div class="field">
+            <label for="model">Model ID</label>
+            <input id="model" name="model" required maxlength="200" spellcheck="false" placeholder="e.g. claude-sonnet-5-5" aria-describedby="model-help">
+            <small id="model-help">Enter a full model ID or type part of a name to find a match below.</small>
+            <label for="model-matches" class="sr-only">Matching models</label>
+            <div class="model-picker">
+              <select id="model-matches" disabled><option>Loading model catalogue…</option></select>
+              <button type="button" class="link-button" id="use-model" disabled>Use model</button>
+            </div>
+            <small id="catalogue-status" role="status"></small>
+            <button type="button" class="link-button" id="retry-catalogue" hidden>Retry model catalogue</button>
+          </div>
+          <div class="field">
+            <label for="serviceTier">Service tier</label>
+            <select id="serviceTier" name="serviceTier" aria-describedby="tier-help">
+              <option value="standard">Standard</option><option value="batch">Batch</option>
+              <option value="flex">Flex</option><option value="priority">Priority</option>
+            </select>
+            <small id="tier-help">Choose the tier you used. Availability varies by model.</small>
+          </div>
+          <div class="fields">
+            <div class="field">
+              <label for="input">Uncached input tokens</label>
+              <input id="input" name="input" inputmode="numeric" placeholder="0" aria-describedby="input-help">
+              <small id="input-help">Exclude all tokens read from or written to the cache.</small>
+            </div>
+            <div class="field">
+              <label for="output">Output tokens</label>
+              <input id="output" name="output" inputmode="numeric" placeholder="0" aria-describedby="output-help">
+              <small id="output-help">Include reasoning or thinking tokens once.</small>
+            </div>
+            <div class="field">
+              <label for="cacheRead">Cache-read tokens</label>
+              <input id="cacheRead" name="cacheRead" inputmode="numeric" placeholder="0">
+            </div>
+          </div>
+          <details id="advanced">
+            <summary>Cache writes &amp; context size</summary>
+            <p class="help">Only enter cache writes for the retention your provider reports.</p>
+            <div class="fields">
+              <div class="field">
+                <label for="cacheWrite5m">Default cache writes</label>
+                <input id="cacheWrite5m" name="cacheWrite5m" inputmode="numeric" placeholder="0" aria-describedby="cache-default-help">
+                <small id="cache-default-help">Anthropic 5 min or OpenAI 30 min.</small>
+              </div>
+              <div class="field">
+                <label for="cacheWrite1h">1-hour cache writes</label>
+                <input id="cacheWrite1h" name="cacheWrite1h" inputmode="numeric" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="cacheWrite12h">12-hour cache writes</label>
+                <input id="cacheWrite12h" name="cacheWrite12h" inputmode="numeric" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="contextTokens">Context size <span class="optional">(optional)</span></label>
+                <input id="contextTokens" name="contextTokens" inputmode="numeric" placeholder="Automatic" aria-describedby="context-help">
+                <small id="context-help">Prompt tokens for long-context pricing. Blank uses uncached input plus cache reads and writes.</small>
+              </div>
+            </div>
+          </details>
+          <button id="calculate" type="submit" class="primary">Calculate estimate</button>
+        </fieldset>
+      </form>
+      <section class="panel receipt" aria-labelledby="result-heading">
+        <h2 id="result-heading" class="section-title" tabindex="-1">Estimated cost <span class="unit">USD</span></h2>
+        <p id="announcement" class="sr-only" role="status"></p>
+        <p id="result-error" class="error" role="alert"></p>
+        <div id="result" aria-busy="false"><p class="empty">Your estimate and token-by-token cost breakdown will appear here.</p></div>
+      </section>
+    </div>
+    <footer>
+      <strong>Not a bill.</strong> This estimates API list prices from a snapshot that may be out of date.
+      It does not include subscription costs, discounts, taxes, or tool fees. Check your provider for current prices.
+    </footer>
+  </main>
+</body>
+</html>

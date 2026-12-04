@@ -5,6 +5,9 @@ const nullableNumber = { type: ["number", "null"] };
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const jsonBody = (schema: unknown) => ({ content: { "application/json": { schema } } });
 const errorResponse = (description: string) => ({ description, ...jsonBody(ref("Error")) });
+const webAsset = (summary: string, mediaType: string) => ({
+  get: { summary, responses: { "200": { description: summary, content: { [mediaType]: { schema: { type: "string" } } } } } },
+});
 
 const TOKEN_DESCRIPTIONS: Record<(typeof TOKEN_FIELDS)[number], string> = {
   input: "Uncached input tokens only. Cached tokens go in cacheRead and the cacheWrite fields.",
@@ -27,6 +30,9 @@ export function buildOpenApi() {
       license: { name: "MIT", identifier: "MIT" },
     },
     paths: {
+      "/": webAsset("Web calculator", "text/html"),
+      "/calculator.css": webAsset("Calculator stylesheet", "text/css"),
+      "/calculator.js": webAsset("Calculator script", "text/javascript"),
       "/v1/estimate": {
         post: {
           summary: "Estimate the cost of one request",

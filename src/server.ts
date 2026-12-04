@@ -6,8 +6,16 @@ import { ValidationError } from "./validate.ts";
 
 export const VERSION = "0.1.0";
 
-/** Every route the server answers. The OpenAPI document is checked against this list in the tests. */
+// Fixed paths only: never resolve a file from request data.
+const WEB_ASSETS = new Map<string, readonly [string, string]>([
+  ["/", ["index.html", "text/html"]],
+  ["/calculator.css", ["calculator.css", "text/css"]],
+  ["/calculator.js", ["calculator.js", "text/javascript"]],
+] as const);
+
+/** Every documented GET and POST route, including the calculator assets. */
 export const ROUTES = [
+  ...Array.from(WEB_ASSETS.keys(), (path) => ({ method: "GET" as const, path })),
   { method: "POST", path: "/v1/estimate" },
   { method: "POST", path: "/v1/estimate/batch" },
   { method: "GET", path: "/v1/models" },
@@ -134,13 +142,27 @@ export function createHandler(options: { config?: Partial<ServerConfig>; snapsho
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
 
+    const methodNotAllowed = (allowed: string) => error(405, `use ${allowed} for ${path}`, {}, { allow: allowed });
+    const asset = WEB_ASSETS.get(path);
+    if (asset) {
+      if (request.method !== "GET") return methodNotAllowed("GET");
+      const [file, mediaType] = asset;
+      return new Response(Bun.file(new URL(`./web/${file}`, import.meta.url)), {
+        headers: {
+          "content-type": `${mediaType}; charset=utf-8`,
+          "cache-control": "no-cache",
+          "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+        },
+      });
+    }
+
     const ip = config.trustProxy
       ? (request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || clientIp)
       : clientIp;
     const wait = limiter.check(ip);
     if (wait > 0) return error(429, "rate limit exceeded", {}, { "retry-after": String(wait) });
-
-    const methodNotAllowed = (allowed: string) => error(405, `use ${allowed} for ${path}`, {}, { allow: allowed });
 
     if (path === "/v1/estimate" || path === "/v1/estimate/batch") {
       if (request.method !== "POST") return methodNotAllowed("POST");
